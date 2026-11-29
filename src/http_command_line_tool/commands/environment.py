@@ -118,3 +118,32 @@ def get_environment_variable(env: str = typer.Argument(..., help="Name of the en
                         )
             
             
+
+@env_app.command("unset")
+def unset_environment_variable(env: str = typer.Argument(..., help="Name of the environment you want to use"),
+                               key: str = typer.Argument(..., help="Name of the key whose value you want to unset")):
+    with get_session() as session:
+        deleted_env_var = EnvironmentService.unset_env_variable(env, key, session)
+
+        if deleted_env_var:
+            typer.echo(
+                f"{Fore.YELLOW}{key}{Style.RESET_ALL} Unset successful!"
+            )
+
+
+@env_app.command("var-list")
+def list_environment_variables(env: str = typer.Argument(..., help="Name of the environment you want to use")):
+    with get_session() as session:
+        result = EnvironmentService.get_env_vars(env, session)
+
+        if not result:
+            typer.echo("No environment variables found.")
+            return
+
+        typer.echo("List of all environment variables:\n")
+
+        for env in result:
+            typer.echo(
+                f"{env.key}: {env.value}\n"
+            )
+

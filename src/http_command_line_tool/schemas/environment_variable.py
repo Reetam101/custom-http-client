@@ -11,6 +11,7 @@ class EnvironmentVariableResponse(BaseModel):
     id: int
     key: str
     is_secret: bool
+    value: str
 
     model_config = ConfigDict(from_attributes=True)
 

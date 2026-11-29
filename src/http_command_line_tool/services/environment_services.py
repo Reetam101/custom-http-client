@@ -4,7 +4,7 @@ from http_command_line_tool.models.environment_variable import EnvironmentVariab
 from http_command_line_tool.schemas.environment_variable import EnvironmentVariableCreate, EnvironmentVariableResponse
 from sqlalchemy.orm import Session
 from typing import List
-from sqlalchemy import select, update
+from sqlalchemy import select, update, delete
 from colorama import Fore, Style
 
 
@@ -89,8 +89,51 @@ class EnvironmentService:
             raise ValueError(f"{Fore.RED} Key '{key}' doesn't exist in the environment '{env_name}'")
 
         return env_variable_value
-        
 
+    def unset_env_variable(env_name: str, key: str, session: Session):
+        stmt1 = select(Environment.id).where(Environment.name == env_name)
+        environment_id = session.execute(stmt1).scalar_one_or_none()
+
+        if environment_id is None:
+            raise ValueError(f"{Fore.RED} Environment '{env_name}' does not exist yet")
+
+        stmt2 = (
+            delete(EnvironmentVariable)
+            .where(
+                EnvironmentVariable.environment_id == environment_id,
+                EnvironmentVariable.key == key,
+            )
+            .returning(EnvironmentVariable)
+        )
+
+        deleted_var = session.execute(stmt2).scalar_one_or_none()
+
+        if deleted_var is None:
+            raise ValueError(
+                f"Variable '{key}' does not exist in environment '{env_name}'."
+            )
+
+        session.commit()
+        return deleted_var
+
+
+    def get_env_vars(env_name: str, session: Session):
+        stmt = select(Environment.id).where(Environment.name == env_name)
+        environment_id = session.execute(stmt).scalar_one_or_none()
+
+        if environment_id is None:
+            raise ValueError(f"{Fore.RED} Environment '{env_name}' does not exist yet")
+
+        results = session.execute(
+            select(EnvironmentVariable).where(EnvironmentVariable.environment_id == environment_id)
+        ).scalars().all()
+
+        variables = {
+            variable.key: variable.value
+            for variable in results
+        }
+
+        return variables
 
 
 
